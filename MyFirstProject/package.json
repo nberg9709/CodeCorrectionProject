@@ -1,0 +1,18 @@
+{
+  "name": "local-drive-backup",
+  "version": "1.0.0",
+  "description": "A local Google Drive-style backup app with local file upload, folder browsing, search, preview, and themes.",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.3.1",
+    "ejs": "^3.1.10",
+    "express": "^4.18.2",
+    "mime-types": "^2.1.35",
+    "multer": "^1.4.5-lts.1",
+    "sqlite3": "^6.0.1"
+  }
+}

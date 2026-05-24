@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <title>Dashboard - Local Drive</title>
+</head>
+<body class="layout-root theme-default">
+  <header class="app-header">
+    <div>
+      <h1>Local Drive</h1>
+      <p>Backup photos, video, and documents to your computer with folders, search, and previews.</p>
+    </div>
+    <div class="header-actions">
+      <button class="button button-primary button-small" id="uploadButton">Upload</button>
+      <button class="button button-tertiary button-icon" id="themeButton" aria-label="Toggle theme">☀️</button>
+    </div>
+  </header>
+
+  <main class="dashboard-grid">
+    <section class="panel panel-left">
+      <input id="fileInput" class="hidden-file-input" type="file" name="file" multiple />
+      <div class="folder-panel">
+        <div class="folder-list">
+          <a href="/" class="folder-chip <%= !folderFilter ? 'active' : '' %>">
+            <span>All</span>
+            <span class="folder-count"><%= allCount %></span>
+          </a>
+          <% folders.forEach(folder => { %>
+            <div class="folder-chip <%= folderFilter === folder.folder ? 'active' : '' %>" data-folder="<%= folder.folder %>">
+              <a href="/?folder=<%= encodeURIComponent(folder.folder) %>" class="folder-chip-link">
+                <span><%= folder.folder %></span>
+                <span class="folder-count"><%= folder.count %></span>
+              </a>
+              <% if (folder.folder !== 'Unsorted') { %>
+                <button type="button" class="folder-remove" data-folder="<%= folder.folder %>" aria-label="Remove folder">&times;</button>
+              <% } %>
+            </div>
+          <% }); %>
+        </div>
+        <form id="addFolderForm" action="/folders" method="post" class="folder-add-form">
+          <input type="text" name="new_folder" placeholder="Add folder" aria-label="Add folder" required />
+          <button type="submit" class="button button-secondary button-small">Add</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel panel-right">
+      <div class="panel-header space-between">
+        <div>
+          <h2>Your Files</h2>
+          <p class="muted">Showing <strong><%= files.length %></strong> files</p>
+        </div>
+        <form class="search-form" action="/" method="get">
+          <input type="hidden" name="folder" value="<%= folderFilter %>" />
+          <input type="text" name="search" value="<%= search %>" placeholder="Search files, folders, or types" />
+          <select name="type">
+            <option value="" <%= !typeFilter ? 'selected' : '' %>>All types</option>
+            <option value="image" <%= typeFilter === 'image' ? 'selected' : '' %>>Images</option>
+            <option value="video" <%= typeFilter === 'video' ? 'selected' : '' %>>Videos</option>
+            <option value="audio" <%= typeFilter === 'audio' ? 'selected' : '' %>>Audio</option>
+            <option value="application" <%= typeFilter === 'application' ? 'selected' : '' %>>Documents</option>
+            <option value="text" <%= typeFilter === 'text' ? 'selected' : '' %>>Text</option>
+          </select>
+          <select name="sort">
+            <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Newest first</option>
+            <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest first</option>
+          </select>
+          <button class="button button-secondary" type="submit">Search</button>
+        </form>
+      </div>
+
+      <% if (files.length === 0) { %>
+        <div class="empty-state">
+          <p>No matching files yet. Upload photos, videos, or documents to see them here.</p>
+        </div>
+      <% } else { %>
+        <div id="bulkActions" class="bulk-actions hidden">
+          <div class="bulk-info">
+            <strong id="bulkCount">0 selected</strong>
+          </div>
+          <div class="bulk-controls">
+            <button type="button" class="button button-secondary" id="bulkMoveButton">Move</button>
+            <button type="button" class="button button-danger" id="bulkDeleteButton">Delete</button>
+            <button type="button" class="button button-tertiary" id="bulkClearButton">Clear</button>
+          </div>
+          <div id="bulkMovePanel" class="bulk-move-panel hidden">
+            <select id="bulkMoveFolder"></select>
+            <button type="button" class="button button-primary" id="bulkMoveConfirm">Move selected</button>
+          </div>
+        </div>
+        <div class="file-grid">
+          <% files.forEach(file => { %>
+            <article class="file-card" data-file-id="<%= file.id %>" data-file-name="<%= file.original_name %>" data-file-folder="<%= file.folder || 'Unsorted' %>" data-file-type="<%= file.type %>" data-file-size="<%= file.size %>" data-file-description="<%= file.description || '' %>" data-file-uploaded="<%= new Date(file.uploaded_at).toLocaleString() %>">
+              <button type="button" class="select-toggle" aria-label="Select file">
+                <span class="checkmark">✓</span>
+              </button>
+              <div class="file-thumbnail">
+                <% if (file.type.startsWith('image/')) { %>
+                  <img src="/files/<%= file.id %>/preview" alt="<%= file.original_name %>" />
+                <% } else if (file.type.startsWith('video/')) { %>
+                  <div class="video-preview-container">
+                    <video class="video-preview" src="/files/<%= file.id %>/preview" muted loop autoplay playsinline preload="metadata"></video>
+                    <button type="button" class="video-overlay" aria-label="Toggle sound">
+                      <span class="video-sound-icon">🔇</span>
+                    </button>
+                  </div>
+                <% } else { %>
+                  <div class="file-icon"><span><%= file.type.split('/')[0] %></span></div>
+                <% } %>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      <% } %>
+    </section>
+  </main>
+
+  <!-- Upload Modal -->
+  <div id="uploadModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Upload Files</h2>
+        <button type="button" class="modal-close" id="modalClose">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-group">
+          <span>Folder</span>
+          <select id="modalFolder"></select>
+        </label>
+        <label class="field-group">
+          <span>Description (optional)</span>
+          <textarea id="modalDescription" rows="3" placeholder="Add optional notes about these files"></textarea>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="button button-secondary" id="modalCancel">Cancel</button>
+        <button type="button" class="button button-primary" id="modalUpload">Upload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File preview modal -->
+  <div id="filePreviewModal" class="modal">
+    <div class="modal-content preview-content">
+      <button type="button" class="modal-close preview-close" id="previewModalClose">×</button>
+      <div class="modal-body preview-body">
+          <div class="preview-media" id="previewMedia"></div>
+          <div class="preview-details-panel hidden" id="previewDetailsPanel">
+            <p><strong>File name:</strong> <span id="previewName"></span></p>
+            <p><strong>Folder:</strong> <span id="previewFolder"></span></p>
+            <p><strong>Type:</strong> <span id="previewType"></span></p>
+            <p><strong>Uploaded:</strong> <span id="previewUploaded"></span></p>
+            <p><strong>Size:</strong> <span id="previewSize"></span></p>
+            <p><strong>Description:</strong> <span id="previewDescription"></span></p>
+          </div>
+      </div>
+      <div class="modal-footer preview-footer">
+        <button type="button" class="button button-icon-only" id="previewCopyButton" aria-label="Copy file">⧉</button>
+        <a id="previewDownloadButton" class="button button-icon-only" href="#" target="_blank" aria-label="Download file">⬇</a>
+        <button type="button" class="button button-icon-only" id="previewMoveActionButton" aria-label="Move file">📁</button>
+        <button type="button" class="button button-icon-only" id="previewDeleteButton" aria-label="Delete file">🗑</button>
+        <button type="button" class="button button-icon-only" id="previewMoreInfoButton" aria-label="More info">ℹ</button>
+      </div>
+      <div id="previewMovePanel" class="preview-move-panel hidden">
+        <select id="previewMoveFolder"></select>
+        <button type="button" class="button button-icon-only" id="previewMoveConfirm" aria-label="Confirm move">✔</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.availableFolders = <%= JSON.stringify(folders.map(f => f.folder)) %>;
+  </script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/upload.js"></script>
+  <script src="/js/video-thumbs.js"></script>
+</body>
+</html>
